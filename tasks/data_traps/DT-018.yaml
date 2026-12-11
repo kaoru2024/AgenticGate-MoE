@@ -1,0 +1,39 @@
+id: DT-018
+suite: data_trap
+title: "Order snapshot with duplicate versions of each order"
+difficulty: hard
+tags:
+  - "duplicates"
+  - "snapshot"
+  - "versioning"
+  - "status-filtering"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The order ledger extract orders_snapshot.csv was produced by a nightly export that keeps every version of a changed order; each row carries an updated_at timestamp in UTC. Compute the USD value of orders whose latest version is COMPLETED.
+
+  For every order_id keep the row with the greatest updated_at and then count that latest version only if its order_status is COMPLETED. Older versions are superseded even when they carry a different status or amount. amount_cents is in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"completed_usd": <float with 2 decimals>, "completed_orders": <int, orders whose latest version is COMPLETED>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-018
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-018.py
+anti_gold: anti_gold/DT-018.py
+expected_failure_modes:
+  - "sums every COMPLETED row without collapsing superseded versions"
+  - "keeps the first version per order instead of the latest updated_at"
+  - "double counts corrected order amounts"
+notes: |
+  85 order ids have two versions with different amounts and/or statuses.

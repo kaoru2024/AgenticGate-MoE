@@ -1,0 +1,40 @@
+AgenticGate-MoE gateway "{{ include "agenticgate.fullname" . }}" is installed.
+  image:     {{ include "agenticgate.image" . }}
+  namespace: {{ .Release.Namespace }}
+
+1) Wait for readiness (readinessProbe = /readyz, which also checks the upstream engine):
+   kubectl -n {{ .Release.Namespace }} rollout status deployment/{{ include "agenticgate.fullname" . }}
+
+2) Smoke test:
+   kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "agenticgate.fullname" . }} 7070:{{ .Values.service.port }}
+   curl http://127.0.0.1:7070/healthz
+   curl http://127.0.0.1:7070/metrics -o gateway.prom
+
+3) Endpoints: /v1/chat/completions, /v1/models, /healthz, /readyz, /metrics,
+   /v1/agx/status, /v1/agx/reset (contract §4.3).
+
+4) Config lives in ConfigMap {{ include "agenticgate.fullname" . }} (key gateway.yaml) and is
+   mounted at /app/configs/gateway.yaml. Edit gatewayConfig in values.yaml and run
+   helm upgrade: the pod template carries checksum/config, so pods roll automatically.
+
+{{- if .Values.serviceMonitor.enabled }}
+5) ServiceMonitor enabled: path {{ .Values.serviceMonitor.path }} on port http,
+   interval {{ .Values.serviceMonitor.interval }}.
+{{- else }}
+5) ServiceMonitor disabled. With the Prometheus Operator set serviceMonitor.enabled=true;
+   with a plain Prometheus add:
+     - job_name: gateway
+       static_configs:
+         - targets: ["{{ include "agenticgate.fullname" . }}.{{ .Release.Namespace }}.svc:{{ .Values.service.port }}"]
+{{- end }}
+
+6) 16 GB iron rule: the gateway is stateless, replicas only add queue pressure in front
+   of {{ .Values.gatewayConfig.upstream.base_url }}; VRAM is not multiplied. Never run a
+   second engine next to it.
+
+{{- if and .Values.secrets.create (not .Values.secrets.name) }}
+
+7) Secret {{ include "agenticgate.secretName" . }} was created from values.yaml with empty
+   Langfuse/upstream keys. Set secrets.langfusePublicKey / langfuseSecretKey, or point
+   secrets.name at an externally managed Secret and set secrets.create=false.
+{{- end }}

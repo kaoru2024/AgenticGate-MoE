@@ -1,0 +1,26 @@
+# Strata engine track (optional): Strata carries the PLE/Engram + MTP flags used by the 16 GB
+# community baselines (--moe-cache-mib, --ple, --lazy-mode, -md). Strata owns model preparation, so
+# this config is external: launch Strata itself, then point the harness at the endpoint.
+id: strata-qwen4-35b-a3b
+backend: strata
+external: true
+host: 127.0.0.1
+port: 18181
+model:
+  path: ${AGX_STRATA_MODEL_DIR:-strata-models}
+  alias: qwen4-35b-a3b-strata
+  quant: IQ3_XXS
+args: []
+launch: |
+  # Strata Terminal (installed under %LOCALAPPDATA%\Strata\terminal\current):
+  #   strata launch --plan            # pick Qwen4-35B-A3B, verify VRAM/RAM split, note the flags it prints
+  #   strata serve --profile <name>   # foreground server on 127.0.0.1:18181
+  # Equivalent launch config fields observed locally: --pack, --native, --ple-gguf, --expert-cache auto,
+  # --prefill auto, --spec 4, --mtp <dir>, --kv int8, --kv-resident 32768, --vram-reserve-mib 1536.
+metrics:
+  enabled: true
+  path: /metrics
+tags:
+  track: A/B
+  engine: strata
+notes: Only one of {llama-server, Strata, vLLM} may hold the GPU at a time (16 GB rule).

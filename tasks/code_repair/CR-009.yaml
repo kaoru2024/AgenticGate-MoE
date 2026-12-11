@@ -1,0 +1,35 @@
+id: CR-009
+suite: code_repair
+title: "Fix retry delay to grow exponentially"
+difficulty: medium
+tags:
+  - "retry"
+  - "backoff"
+  - "injected-clock"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package backofflib currently grows its retry delay linearly, which hammers a recovering dependency. Fix backofflib/retry.py so the delay doubles on each attempt (base_delay, 2x, 4x, ...) while keeping the existing return value and injectable sleep contract.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-009
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-009.py
+anti_gold: anti_gold/CR-009.py
+expected_failure_modes:
+  - "uses a linear delay"
+  - "off-by-one exponent shifting the whole sequence"
+notes: |
+  The anti-gold uses 2 ** (attempt + 1), shifting every delay by one step.

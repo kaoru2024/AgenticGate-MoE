@@ -1,0 +1,39 @@
+id: DT-011
+suite: data_trap
+title: "Late-arriving journal rows keyed by business date"
+difficulty: hard
+tags:
+  - "late-arriving"
+  - "business-date"
+  - "period-close"
+  - "accounting"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The January close extract journal_batch.csv contains rows that were posted after the period cut-off and rows that were rebooked for an earlier period. Report January 2026 revenue by business_date, the date the entry economically belongs to.
+
+  Include exactly the rows whose business_date falls in January 2026, regardless of when they were posted. posted_at is only an audit timestamp. amount_cents is in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"january_revenue_usd": <float with 2 decimals>, "entry_count": <int>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-011
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-011.py
+anti_gold: anti_gold/DT-011.py
+expected_failure_modes:
+  - "filters on the posted_at month and drops late-arriving rows"
+  - "includes December rows that were posted in January"
+  - "treats business_date as a posting timestamp"
+notes: |
+  45 January-business rows posted in February and 25 December-business rows posted in January.

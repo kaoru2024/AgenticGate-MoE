@@ -1,0 +1,102 @@
+# Prometheus configuration for AgenticGate-MoE (CONTRACT.md §8).
+#
+# Topology:
+#   llama.cpp ............ runs on the Windows host, scraped through host.docker.internal:18555
+#   gateway ............. compose service (7070); natively started gateways use the host address
+#   host_exporter ........ runs on the Windows host, port 9105 (agx_host_* / agx_gpu_*)
+#   vllm ................. optional profile, stays DOWN (up == 0) unless --profile vllm runs
+#
+# Mounted read-only into the prometheus container at /etc/prometheus/prometheus.yml.
+
+global:
+  scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
+  external_labels:
+    stack: agenticgate-moe
+    site: local-16gb
+
+rule_files:
+  - /etc/prometheus/rules/*.rules.yml
+
+# No Alertmanager in the local stack on purpose: rules are evaluated and visible at
+# http://localhost:9090/alerts. Wire a receiver here when one exists.
+# alerting:
+#   alertmanagers:
+#     - static_configs:
+#         - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["127.0.0.1:9090"]
+        labels:
+          component: observability
+
+  - job_name: llama.cpp
+    # llama-server needs --metrics and a bind address reachable from the Docker bridge
+    # (--host 0.0.0.0). Bound to 127.0.0.1 the engine is healthy but unscrapable.
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:18555"]
+        labels:
+          component: engine
+          engine: llama-server
+          backend: llama_server
+
+  - job_name: gateway
+    # compose service on the shared network; replace with host.docker.internal:7070
+    # when the gateway runs natively on the Windows host instead of in this stack
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:7070"]
+        labels:
+          component: gateway
+
+  - job_name: host-exporter
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:9105"]
+        labels:
+          component: host
+          os: windows
+
+  - job_name: vllm
+    # optional dense baseline. Without --profile vllm this target is DOWN by design:
+    # an explicit up{job="vllm"} == 0 beats a metric set that silently disappears.
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["host.docker.internal:8000"]
+        labels:
+          component: engine
+          engine: vllm
+          backend: vllm
+          profile: vllm
+
+# --------------------------------------------------------------- optional jobs
+# node_exporter (Linux / WSL2 only - it cannot read Windows host counters):
+#   - job_name: node
+#     metrics_path: /metrics
+#     static_configs:
+#       - targets: ["host.docker.internal:9100"]
+#         labels: {component: host, os: linux}
+#
+# windows_exporter (alternative to host_exporter; collectors cpu,cs,memory,net,os,process):
+#   - job_name: windows
+#     metrics_path: /metrics
+#     static_configs:
+#       - targets: ["host.docker.internal:9182"]
+#         labels: {component: host, os: windows}
+#
+# DCGM exporter (compose profile "dcgm"):
+#   - job_name: dcgm
+#     metrics_path: /metrics
+#     static_configs:
+#       - targets: ["dcgm-exporter:9400"]
+#         labels: {component: gpu}
+#
+# postgres_exporter (only while debugging Langfuse ingestion):
+#   - job_name: postgres
+#     static_configs:
+#       - targets: ["host.docker.internal:9187"]
+#         labels: {component: storage}

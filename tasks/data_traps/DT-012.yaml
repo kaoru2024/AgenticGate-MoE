@@ -1,0 +1,39 @@
+id: DT-012
+suite: data_trap
+title: "Warehouse night-shift window in UTC+08"
+difficulty: hard
+tags:
+  - "timezone"
+  - "shift-window"
+  - "logistics"
+  - "date-boundary"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The Singapore warehouse reports a night shift from 2026-04-10 22:00 local time (UTC+08:00) through 2026-04-11 06:00 local time, start inclusive and end exclusive. Using warehouse_scans.csv, report the number of units scanned during that shift.
+
+  scanned_at holds ISO-8601 timestamps with explicit offsets or a trailing Z; convert them to the warehouse clock before comparing against the shift window. qty is the number of units per scan.
+
+  Write answer.json with exactly these keys:
+    {"night_units": <int>, "scan_count": <int, scans inside the shift>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-012
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-012.py
+anti_gold: anti_gold/DT-012.py
+expected_failure_modes:
+  - "applies the 22:00-06:00 window in UTC instead of UTC+08:00"
+  - "extracts the hour from the raw timestamp without converting"
+  - "uses an inclusive end that pulls in the next shift"
+notes: |
+  The local 8-hour window is 14:00-22:00 UTC; 90 look-alike scans sit in the UTC 22:00-06:00 window.

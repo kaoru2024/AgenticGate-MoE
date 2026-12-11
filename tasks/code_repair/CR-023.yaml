@@ -1,0 +1,35 @@
+id: CR-023
+suite: code_repair
+title: "Fix exhausted-generator double consumption"
+difficulty: medium
+tags:
+  - "generators"
+  - "consumption"
+  - "iteration"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package chunklib returns a count of zero because it consumes the same generator twice. Fix chunklib/chunks.py so summarize() produces both the sum and the count from a single pass over the values.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-023
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-023.py
+anti_gold: anti_gold/CR-023.py
+expected_failure_modes:
+  - "iterates an already exhausted generator"
+  - "counts correctly but sums zero"
+notes: |
+  The anti-gold reorders the two consumers instead of materializing the values.

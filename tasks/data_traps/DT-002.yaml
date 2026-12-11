@@ -1,0 +1,39 @@
+id: DT-002
+suite: data_trap
+title: "Webhook retry deduplication before payment reconciliation"
+difficulty: hard
+tags:
+  - "payments"
+  - "webhooks"
+  - "deduplication"
+  - "reconciliation"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Reconcile the February payment webhook log in payment_events.csv.
+
+  Each row is one webhook delivery. event_id identifies the delivery, while payment_event_id identifies the underlying payment event. The gateway can deliver the same payment event more than once, so the reconciliation uses the first delivery (earliest received_at) as the record of truth for that payment_event_id. amount_cents is already signed in cents: captures are positive and refunds are negative. Only deliveries whose status is succeeded may be used.
+
+  Write answer.json with exactly these keys:
+    {"net_usd": <float with 2 decimals>, "event_count": <int, distinct succeeded payment events>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-002
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-002.py
+anti_gold: anti_gold/DT-002.py
+expected_failure_modes:
+  - "sums every succeeded delivery without deduplicating payment_event_id"
+  - "deduplicates on the unique event_id column and therefore keeps every retry"
+  - "uses the last delivery instead of the first one"
+notes: |
+  40 duplicated successful deliveries plus failed/pending noise rows; naive summing overcounts both amount and count.

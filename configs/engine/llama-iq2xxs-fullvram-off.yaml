@@ -1,0 +1,41 @@
+﻿id: llama-iq2xxs-fullvram-off
+backend: llama_server
+binary: ${AGX_LLAMA_BIN:-llama-server}
+host: 127.0.0.1
+port: 18555
+model:
+  path: ${AGX_MODEL_ROOT:-../models}/qwen4-35b-a3b/UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf
+  alias: qwen4-35b-a3b-iq2xxs
+  quant: UD-IQ2_XXS
+args:
+  - --ctx-size
+  - "32768"
+  - --n-gpu-layers
+  - "99"
+  - --override-tensor
+  - per_layer_token_embd=CPU
+  - --flash-attn
+  - "on"
+  - --cache-type-k
+  - q8_0
+  - --cache-type-v
+  - q8_0
+  - --threads
+  - "8"
+  - --parallel
+  - "1"
+  - --slot-prompt-similarity
+  - "0.5"
+  - --jinja
+  - --reasoning
+  - "off"
+metrics:
+  enabled: true
+  path: /metrics
+startup_timeout_s: 900
+guard:
+  min_free_vram_mib: 5120
+tags:
+  track: A
+  quant: UD-IQ2_XXS
+  effort: "off"

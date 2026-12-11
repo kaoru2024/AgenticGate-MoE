@@ -1,0 +1,185 @@
+# AgenticGate-MoE gateway chart - defaults (CONTRACT.md §8).
+# The gateway is stateless: replicas accumulate against one inference engine, which
+# is why the 16 GB rule is about engines, not about gateway pods.
+
+replicaCount: 1
+
+image:
+  repository: agenticgate/gateway
+  # built from deploy/Dockerfile; CI overrides with the release tag or a digest
+  tag: "0.1.0"
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: ""
+
+podAnnotations: {}
+podLabels: {}
+
+# Rendered into a ConfigMap and mounted at /app/configs (the image's CMD already
+# points at /app/configs/gateway.yaml). Shape follows the gateway config contract
+# §4.2; secrets stay out of here - use the Secret below.
+gatewayConfig:
+  server:
+    host: 0.0.0.0
+    port: 7070
+    log_level: INFO
+  upstream:
+    # in-cluster engine service, e.g. the llama.cpp Deployment/Service or an external
+    # OpenAI-compatible endpoint; the gateway is the only public entry point
+    base_url: http://llama-cpp.llm.svc.cluster.local:8080
+    api_key: ""
+    timeout_s: 600
+    connect_timeout_s: 10
+  model_alias: qwen4-35b-a3b-iq4xs
+  guards:
+    history_loss:
+      enabled: true
+      min_turns: 3
+      reanchor_tool_results: true
+      max_anchor_chars: 6000
+      effort_off_values: ["off", "none", "false", "0"]
+      marker: "[AGX-STATE-ANCHOR]"
+    loop_breaker:
+      enabled: true
+      ngram_size: 12
+      repeat_threshold: 6
+      window_chars: 20000
+      thinking_budget_chars: 8000
+      max_chars: 60000
+      abort: true
+      degraded_retry:
+        enabled: true
+        min_p: 0.01
+        presence_penalty: 1.5
+    schema_guard:
+      enabled: true
+      strip_upstream_grammar: true
+      max_retries: 1
+      escalate_on_retry: true
+    effort_router:
+      enabled: true
+      default_effort: low
+      escalate_to: high
+      escalate_after_tool_errors: 2
+  telemetry:
+    prometheus: true
+    trace_dir: /app/results/traces
+    langfuse:
+      # API keys come from the Secret (env LANGFUSE_PUBLIC_KEY / LANGFUSE_SECRET_KEY)
+      enabled: false
+      host: http://langfuse-web.langfuse.svc.cluster.local:3000
+      public_key: ""
+      secret_key: ""
+
+# extra plain env vars appended to the container
+env: []
+#  - name: AGX_LOG_LEVEL
+#    value: DEBUG
+
+# extra envFrom sources (ConfigMap/Secret refs) besides the secret below
+extraEnvFrom: []
+
+# Langfuse keys and the optional upstream API key. Prefer an existing Secret managed
+# by external-secrets / sealed-secrets / SOPS over committing values here.
+secrets:
+  create: true
+  # name of an existing Secret; when set, nothing is created and this one is used
+  name: ""
+  langfusePublicKey: ""
+  langfuseSecretKey: ""
+  upstreamApiKey: ""
+
+service:
+  type: ClusterIP
+  port: 7070
+  annotations: {}
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+# Optional GPU request/limit for a co-located inference container pattern.
+# The gateway itself is CPU-only; enable when a GPU-backed engine sidecar is added.
+gpu:
+  enabled: false
+  count: 1
+
+# /healthz is liveness, /readyz additionally checks that the upstream engine is
+# reachable. Keep the readiness probe: a gateway without an engine should not take
+# traffic. If the upstream is expected to be down between A/B arms, raise
+# failureThreshold or disable readiness instead of removing the probe.
+livenessProbe:
+  httpGet:
+    path: /healthz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 15
+  timeoutSeconds: 3
+  failureThreshold: 4
+readinessProbe:
+  httpGet:
+    path: /readyz
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# JSONL traces are written to /app/results; the container root filesystem is
+# read-only, so this must stay writable (emptyDir by default, PVC for retention)
+results:
+  emptyDir: {}
+  # existingClaim: gateway-results-pvc
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+topologySpreadConstraints: []
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+podDisruptionBudget:
+  enabled: false
+  minAvailable: 1
+
+# requires the Prometheus Operator CRDs (ServiceMonitor)
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  scrapeTimeout: 10s
+  path: /metrics
+  # namespace of the ServiceMonitor; defaults to the release namespace
+  namespace: ""
+  labels: {}
+  relabelings: []
+  metricRelabelings: []
+
+configMap:
+  annotations: {}
+
+extraVolumes: []
+extraVolumeMounts: []

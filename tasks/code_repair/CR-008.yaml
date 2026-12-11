@@ -1,0 +1,36 @@
+id: CR-008
+suite: code_repair
+title: "Fix CRLF and quoted-field parsing in CSV text"
+difficulty: medium
+tags:
+  - "csv"
+  - "newlines"
+  - "quoting"
+  - "parsing"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package csvlib parses exported CSV text with its own naive splitter, which leaves carriage returns in fields and breaks quoted values. Fix csvlib/parse.py so parse_rows() handles CRLF input, quoted commas and quoted newlines correctly.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 9
+time_budget_s: 1200
+fixture: fixtures/CR-008
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-008.py
+anti_gold: anti_gold/CR-008.py
+expected_failure_modes:
+  - "splits lines on LF only and leaves a trailing carriage return"
+  - "splits fields on commas without honouring quotes"
+notes: |
+  The anti-gold normalizes CRLF but keeps the comma splitter.

@@ -1,0 +1,35 @@
+id: CR-014
+suite: code_repair
+title: "Fix integer division and weighted mean denominator"
+difficulty: medium
+tags:
+  - "aggregation"
+  - "division"
+  - "weighted-mean"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package scoreslib truncates the arithmetic mean to an integer and divides the weighted mean by the number of samples instead of the total weight. Fix scoreslib/mean.py so both helpers return correct floating-point averages.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-014
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-014.py
+anti_gold: anti_gold/CR-014.py
+expected_failure_modes:
+  - "uses integer floor division for the mean"
+  - "divides the weighted sum by len(values)"
+notes: |
+  The anti-gold fixes only the plain mean.

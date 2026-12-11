@@ -1,0 +1,16 @@
+apiVersion: v2
+name: agenticgate
+description: AgenticGate-MoE — guarded OpenAI-compatible LLM gateway with Prometheus metrics
+type: application
+# chart version: bump on template changes; appVersion tracks the gateway image tag
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.25.0-0"
+keywords:
+  - llm
+  - gateway
+  - agents
+  - observability
+  - prometheus
+annotations:
+  agenticgate.local/contract: "CONTRACT.md §8"

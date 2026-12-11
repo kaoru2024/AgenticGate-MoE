@@ -1,0 +1,39 @@
+id: DT-008
+suite: data_trap
+title: "Outstanding receivables net of successful partial payments"
+difficulty: hard
+tags:
+  - "receivables"
+  - "aging"
+  - "partial-payments"
+  - "status-filtering"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Build the open receivables balance from invoices.csv and payments.csv.
+
+  Only invoices whose invoice_status is OPEN or SENT are part of the open receivables book; PAID, VOID, DRAFT and WRITTEN_OFF invoices are out of scope. For each in-scope invoice, subtract every successful payment (payment_status SUCCESS) received against it; failed and pending payment rows are not money received. An invoice whose successful payments cover the total has no outstanding balance. All amounts are in minor units (cents) and the book never carries a negative balance.
+
+  Write answer.json with exactly these keys:
+    {"outstanding_usd": <float with 2 decimals>, "open_invoices": <int, invoices with outstanding balance greater than zero>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-008
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-008.py
+anti_gold: anti_gold/DT-008.py
+expected_failure_modes:
+  - "sums invoice totals without applying partial payments"
+  - "counts failed or pending payments as received"
+  - "includes VOID or DRAFT invoices"
+notes: |
+  320 in-scope invoices; 25 are fully covered by successful partial payments and 30 payment rows failed.

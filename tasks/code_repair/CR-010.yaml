@@ -1,0 +1,36 @@
+id: CR-010
+suite: code_repair
+title: "Fix calendar month arithmetic with end-of-month clamping"
+difficulty: hard
+tags:
+  - "date-arithmetic"
+  - "end-of-month"
+  - "leap-year"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package datelib computes billing dates by adding a fixed number of days per month, which drifts and breaks on month ends and leap years. Fix datelib/months.py so add_months() moves by calendar months and clamps the day to the target month's last day when needed.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 9
+time_budget_s: 1200
+fixture: fixtures/CR-010
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-010.py
+anti_gold: anti_gold/CR-010.py
+expected_failure_modes:
+  - "uses 30-day approximations"
+  - "does not clamp January 31 to the end of February"
+  - "fails negative offsets"
+notes: |
+  Requires calendar-aware arithmetic including February 2028 (leap year).

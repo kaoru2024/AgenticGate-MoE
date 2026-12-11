@@ -1,0 +1,39 @@
+id: DT-017
+suite: data_trap
+title: "Q1 revenue from a wide extract with a stale YTD total"
+difficulty: hard
+tags:
+  - "wide-format"
+  - "stale-total"
+  - "null-vs-zero"
+  - "corrections"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The quarterly pack needs Q1 revenue from the wide account extract quarterly_extract.csv.
+
+  Q1 revenue for an account is the sum of its January, February and March values. Cells may be blank or the literal NULL, which both mean zero; negative values are corrections and reduce the sum. All values are in minor units (cents). Report the Q1 total across all accounts.
+
+  Write answer.json with exactly these keys:
+    {"q1_total_usd": <float with 2 decimals>, "account_count": <int, accounts whose Q1 total is non-zero>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-017
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-017.py
+anti_gold: anti_gold/DT-017.py
+expected_failure_modes:
+  - "sums ytd_total_cents, which includes April and is therefore not Q1"
+  - "treats blank or NULL cells as missing rows and drops the account"
+  - "ignores negative correction cells"
+notes: |
+  450 accounts; the ytd_total_cents column includes an April amount for every row, and 20 accounts have an all-zero Q1.

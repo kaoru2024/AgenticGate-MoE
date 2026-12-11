@@ -1,0 +1,39 @@
+id: DT-024
+suite: data_trap
+title: "FIFO refund allocation across multiple charges"
+difficulty: hard
+tags:
+  - "refunds"
+  - "fifo"
+  - "allocation"
+  - "over-refund"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Allocate successful refunds to charges for the refund review in charges.csv and refunds.csv.
+
+  Each order can have several charges. Apply an order's successful (refund_status SUCCESS) refunds to that order's charges in FIFO order: oldest charge first (by charged_at, then charge_id) and oldest refund first (by refunded_at, then refund_id). A refund can cover several charges and a charge is never refunded below zero; any excess beyond the charges is not applied. Failed refunds are ignored. All amounts are in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"outstanding_usd": <float with 2 decimals, unrefunded charge balance>, "charges_fully_refunded": <int, charges whose allocated refunds cover the full charge>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 9
+time_budget_s: 900
+fixture: fixtures/DT-024
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-024.py
+anti_gold: anti_gold/DT-024.py
+expected_failure_modes:
+  - "subtracts order-level refund totals and lets balances go negative"
+  - "allocates refunds LIFO or proportionally instead of FIFO"
+  - "counts every charge in a fully refunded order as fully refunded"
+notes: |
+  150 orders with 1-4 charges; 8 orders are over-refunded and the excess must be ignored.

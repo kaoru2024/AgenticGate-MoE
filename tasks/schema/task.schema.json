@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agenticgate.local/schemas/task.schema.json",
+  "title": "AgenticGate-MoE deterministic multi-turn trap task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "suite",
+    "title",
+    "system_prompt",
+    "user_prompt",
+    "fixture",
+    "verify"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(DT|CR)-[0-9]{3}$"
+    },
+    "suite": {
+      "enum": [
+        "data_trap",
+        "code_repair"
+      ]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 8
+    },
+    "difficulty": {
+      "enum": [
+        "easy",
+        "medium",
+        "hard"
+      ],
+      "default": "hard"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "system_prompt": {
+      "type": "string",
+      "minLength": 40
+    },
+    "user_prompt": {
+      "type": "string",
+      "minLength": 40
+    },
+    "tools": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "enum": [
+          "exec_python",
+          "read_file",
+          "write_file",
+          "list_files",
+          "run_pytest"
+        ]
+      },
+      "default": [
+        "exec_python",
+        "read_file",
+        "write_file",
+        "list_files"
+      ]
+    },
+    "max_turns": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 8
+    },
+    "time_budget_s": {
+      "type": "integer",
+      "minimum": 30,
+      "maximum": 3600,
+      "default": 900
+    },
+    "fixture": {
+      "type": "string",
+      "minLength": 1
+    },
+    "verify": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "command"
+      ],
+      "properties": {
+        "command": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "timeout_s": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 1200,
+          "default": 120
+        },
+        "env": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "gold": {
+      "type": "string"
+    },
+    "anti_gold": {
+      "type": "string"
+    },
+    "expected_failure_modes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "notes": {
+      "type": "string"
+    },
+    "task_dir": {
+      "type": "string",
+      "description": "Absolute task folder; filled in by the loader."
+    }
+  }
+}

@@ -1,0 +1,190 @@
+# Alert rules for AgenticGate-MoE (CONTRACT.md §8).
+#
+# Only metrics the stack actually exports are referenced:
+#   agx_*        gateway telemetry (contract §4.6)
+#   agx_host_*   host_exporter on the Windows host (contract §6.2)
+#   agx_gpu_*    host_exporter, nvidia-smi
+#   llamacpp:*   llama-server --metrics
+#   vllm:*       optional vllm profile
+#
+# Alertmanager is not part of the local stack; inspect https://localhost:9090/alerts.
+
+groups:
+  - name: agx-gateway
+    interval: 30s
+    rules:
+      - alert: AgxTtftP95High
+        # TTFT histogram is emitted when the upstream returns timings (contract §4.6)
+        expr: histogram_quantile(0.95, sum by (le) (rate(agx_ttft_seconds_bucket[5m]))) > 3
+        for: 10m
+        labels:
+          severity: warning
+          component: gateway
+        annotations:
+          summary: "Gateway TTFT p95 above 3 s"
+          description: >-
+            p95 time-to-first-token has been {{ $value | humanizeDuration }} for 10 minutes.
+            Check KV-cache pressure (llamacpp:kv_cache_usage_ratio), host memory
+            (agx_host_mem_available_bytes) and the llama.cpp slot queue
+            (llamacpp:requests_deferred) before blaming the gateway.
+
+      - alert: AgxLoopTripsSurge
+        expr: sum(rate(agx_loop_trips_total[5m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          component: gateway
+        annotations:
+          summary: "Loop-breaker trips are surging"
+          description: >-
+            More than 0.2 loop-breaker trips per second over 10 minutes. Inspect
+            agx_loop_trips_total by reason and the JSONL traces under results/traces
+            to see whether this is a repetition, thinking-budget or max-chars trip.
+
+      - alert: AgxGateway5xxRatio
+        expr: >-
+          sum(rate(agx_requests_total{status=~"5.."}[5m]))
+          / clamp_min(sum(rate(agx_requests_total[5m])), 1e-9) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          component: gateway
+        annotations:
+          summary: "Gateway 5xx ratio above 5 %"
+          description: >-
+            {{ $value | humanizePercentage }} of gateway requests failed with a 5xx
+            status over the last 5 minutes. Check the gateway log and upstream
+            reachability (/readyz).
+
+      - alert: AgxGatewayDown
+        expr: up{job="gateway"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: gateway
+        annotations:
+          summary: "Gateway scrape target is down"
+          description: >-
+            Prometheus cannot scrape {{ $labels.instance }}. Either the container is
+            not running or /metrics is not served on the configured port.
+
+      - alert: AgxSchemaRetriesSustained
+        expr: sum(rate(agx_schema_retries_total[10m])) > 0.1
+        for: 15m
+        labels:
+          severity: info
+          component: gateway
+        annotations:
+          summary: "Schema-guard retries sustained above 0.1/s"
+          description: >-
+            The schema guard keeps repairing the same family of failures. Look at
+            agx_guard_actions_total{guard="schema"} and re-check the grammar/tool
+            definitions in the prompt bank.
+
+  - name: agx-host
+    interval: 30s
+    rules:
+      - alert: AgxHostMemAvailableLow
+        # 4 GiB is the contract threshold (ssd-offload working set + model pages)
+        expr: agx_host_mem_available_bytes < 4 * 1024 ^ 3
+        for: 5m
+        labels:
+          severity: critical
+          component: host
+        annotations:
+          summary: "Host MemAvailable below 4 GiB"
+          description: >-
+            Only {{ $value | humanize1024 }}B available. With llama.cpp KV cache and
+            the MoE expert pages competing for RAM this is where paging storms start;
+            see dashboards/host_offload_coupling.json.
+
+      - alert: AgxHostPgmajfaultGrowth
+        # hard faults per second; Windows PagesInputPersec raw counter from Win32_PerfRawData_PerfOS_Memory
+        expr: rate(agx_host_pgmajfault_total[5m]) > 2000
+        for: 10m
+        labels:
+          severity: warning
+          component: host
+        annotations:
+          summary: "Hard page faults above 2000/s"
+          description: >-
+            {{ $value | humanize }} major faults per second for 10 minutes. The model
+            working set no longer fits the file cache; every token then pays SSD
+            latency. Correlate with the Cached bytes panel.
+
+      - alert: AgxHostExporterDegraded
+        expr: agx_host_available == 0
+        for: 5m
+        labels:
+          severity: warning
+          component: host
+        annotations:
+          summary: "host_exporter is serving degraded values"
+          description: >-
+            The exporter answered but psutil/CIM/nvidia-smi sampling failed, so the
+            agx_host_* values are pinned to 0. Restart the exporter and check its log
+            (scripts/observability.ps1 -Action stop/-Action start).
+
+      - alert: AgxGpuTempHigh
+        expr: agx_gpu_temp_celsius > 83
+        for: 5m
+        labels:
+          severity: warning
+          component: gpu
+        annotations:
+          summary: "GPU temperature above 83 C"
+          description: >-
+            {{ $value }} C on the 16 GB card. Sustained heat throttles SM clock; check
+            whether a benchmark arm is still running (the harness records cooldowns).
+
+  - name: agx-engine
+    interval: 30s
+    rules:
+      - alert: AgxLlamaEngineDown
+        expr: up{job="llama.cpp"} == 0
+        for: 3m
+        labels:
+          severity: warning
+          component: engine
+        annotations:
+          summary: "llama.cpp scrape target is down"
+          description: >-
+            llama-server is not reachable on host.docker.internal:18555. This is
+            expected between A/B arms when the engine manager stops the engine on
+            purpose - verify against agx engine status before escalating.
+
+      - alert: AgxLlamaKvCacheSaturated
+        expr: llamacpp:kv_cache_usage_ratio > 0.9
+        for: 10m
+        labels:
+          severity: warning
+          component: engine
+        annotations:
+          summary: "llama.cpp KV cache above 90 %"
+          description: >-
+            KV cache is nearly full; new requests will be deferred or the context will
+            be trimmed. Reduce --ctx-size or batch size, or expect TTFT spikes.
+
+      - alert: AgxLlamaRequestsDeferred
+        expr: llamacpp:requests_deferred > 0
+        for: 10m
+        labels:
+          severity: info
+          component: engine
+        annotations:
+          summary: "llama.cpp deferred requests for 10 minutes"
+          description: >-
+            {{ $value }} requests are queued behind busy slots. With one engine on one
+            16 GB card this is the concurrency ceiling, not a bug.
+
+      - alert: AgxVllmQueueBacklog
+        expr: vllm:num_requests_waiting > 4
+        for: 10m
+        labels:
+          severity: warning
+          component: engine
+        annotations:
+          summary: "vLLM request queue backlog"
+          description: >-
+            Only fireable while the optional vllm profile runs; the target is otherwise
+            DOWN and this series does not exist.

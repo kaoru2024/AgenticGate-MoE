@@ -1,0 +1,35 @@
+id: CR-020
+suite: code_repair
+title: "Fix inclusive month-end boundary"
+difficulty: easy
+tags:
+  - "date-boundary"
+  - "period"
+  - "off-by-one"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package periodlib treats the first day of the following month as part of the current month because the end bound is inclusive. Fix periodlib/period.py so in_period() uses a half-open [start, end) month interval while month_bounds() keeps returning the first day of the next month.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-020
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-020.py
+anti_gold: anti_gold/CR-020.py
+expected_failure_modes:
+  - "uses an inclusive upper bound"
+  - "subtracts a day from the half-open end"
+notes: |
+  The anti-gold makes the interval too narrow at the last day of the month.

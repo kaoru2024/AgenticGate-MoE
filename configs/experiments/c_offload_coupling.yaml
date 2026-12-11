@@ -1,0 +1,20 @@
+# Experiment C - system coupling: PLE/Engram on SSD (lazy mmap) vs resident RAM.
+# Aligns with project one (TaktKV): same time axis for TTFT, pgmajfault, Cached and GPU clocks.
+id: C
+title: "Offload coupling: SSD lazy PLE vs resident RAM under c=1 and c=4"
+mode: concurrency
+cooldown_s: 300
+suites: [data_trap]
+seeds: [1, 2]
+concurrency: [1, 4]
+blocks:
+  - name: ssd_lazy
+    engines: [llama-iq4xs-lazy-ssd]
+    arms: [baseline]
+  - name: resident_ram
+    engines: [llama-iq4xs-resident-ram]
+    arms: [baseline]
+notes: |
+  Capture on one Grafana timeline: cold TTFT (first turn after load), warm reuse TTFT (second turn),
+  host Cached, MemAvailable, pgmajfault rate, GPU SM clock/power.
+  Drop host page cache between runs if reproducible (document exactly what was dropped).

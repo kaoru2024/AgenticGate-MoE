@@ -1,0 +1,25 @@
+# Experiment A - Track 1 flagship: self-healing gateway vs bare model on multi-turn traps.
+# Quant x reasoning-effort x arm, three seeds, time-sliced engines (16 GB rule).
+id: A
+title: "Self-healing gateway ablation on deterministic multi-turn traps"
+mode: agent
+cooldown_s: 180
+interleave_arms: true          # alternate baseline/gateway per engine block to spread thermal drift
+suites: [data_trap, code_repair]
+seeds: [1, 2, 3]
+blocks:
+  - name: iq4xs_effort_auto
+    engines: [llama-iq4xs-hybrid]
+    arms: [baseline, gateway]
+  - name: iq4xs_effort_off
+    engines: [llama-iq4xs-hybrid-off]
+    arms: [baseline, gateway]
+  - name: iq2xxs_effort_auto
+    engines: [llama-iq2xxs-fullvram]
+    arms: [baseline, gateway]
+  - name: iq2xxs_effort_off
+    engines: [llama-iq2xxs-fullvram-off]
+    arms: [baseline, gateway]
+notes: |
+  Primary claims: TSR delta (gateway - baseline), loop/trip rate, schema retries, verified passes/hour.
+  Ablations (add blocks manually): gateway-noloop, gateway-noschema via gateway URL variants.

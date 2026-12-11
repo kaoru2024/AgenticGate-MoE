@@ -1,0 +1,20 @@
+# Grafana datasource provisioning (CONTRACT.md §8).
+# The stack runs both containers on the same compose network, so the in-network
+# service name is the URL. Dashboard JSON references this datasource by uid.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    uid: prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 15s
+      prometheusType: Prometheus
+      prometheusVersion: 3.16.0
+      manageAlerts: true
+      disableRecordingRules: false

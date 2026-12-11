@@ -1,0 +1,17 @@
+# Grafana dashboard provisioning (CONTRACT.md §8).
+# Every *.json in /var/lib/grafana/dashboards is loaded into the folder below on
+# startup and re-scan every 30 s; UI edits are allowed but not persisted back.
+apiVersion: 1
+
+providers:
+  - name: agenticgate
+    orgId: 1
+    folder: AgenticGate-MoE
+    folderUid: agx-folder
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 30
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

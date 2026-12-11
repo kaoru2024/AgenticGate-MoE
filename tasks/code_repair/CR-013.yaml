@@ -1,0 +1,35 @@
+id: CR-013
+suite: code_repair
+title: "Fix silent acceptance of malformed config lines"
+difficulty: medium
+tags:
+  - "exception-handling"
+  - "validation"
+  - "config"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package confparse silently accepts malformed configuration lines: a line without '=' becomes a key, and an empty key is stored. Fix confparse/parse.py so malformed lines raise ValueError with the 1-based line number in the message, while valid values containing '=' still parse.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 9
+time_budget_s: 1200
+fixture: fixtures/CR-013
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-013.py
+anti_gold: anti_gold/CR-013.py
+expected_failure_modes:
+  - "keeps the permissive partition fallback"
+  - "validates missing '=' but not empty keys"
+notes: |
+  The anti-gold adds the missing-'=' check but not the empty-key check.

@@ -1,0 +1,39 @@
+id: DT-020
+suite: data_trap
+title: "February transactions merged from main and late-arriving files"
+difficulty: hard
+tags:
+  - "late-arriving"
+  - "deduplication"
+  - "union"
+  - "date-window"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Close February 2026 from two transaction extracts: transactions_main.csv and transactions_late.csv. The late extract re-sends some rows from the main extract together with transactions that arrived after the cut-off.
+
+  Build the distinct transaction set keyed by txn_id (a transaction must be counted once even if it appears in both files), then report the USD value and count of transactions whose business_date falls in February 2026. amount_cents is in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"february_usd": <float with 2 decimals>, "txn_count": <int>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-020
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-020.py
+anti_gold: anti_gold/DT-020.py
+expected_failure_modes:
+  - "concatenates both files and double counts the re-sent transactions"
+  - "ignores the late file and misses late-arriving February rows"
+  - "deduplicates on amount instead of txn_id"
+notes: |
+  40 February transactions are re-sent in the late file; 50 are genuinely new.

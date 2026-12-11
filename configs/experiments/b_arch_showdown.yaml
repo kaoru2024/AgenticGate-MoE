@@ -1,0 +1,24 @@
+# Experiment B - Track 3 flagship: 16 GB single-GPU architecture showdown + straggler tail.
+# vLLM 8B AWQ (cc=1,2,4,8) vs hybrid 35B MoE (parallel=1,2,4), plus G=4 GRPO rollout groups.
+id: B
+title: "Dense high-concurrency vs hybrid MoE offload on one 16 GB card"
+mode: concurrency
+cooldown_s: 300
+suites: [data_trap]
+seeds: [1]
+concurrency: [1, 2, 4, 8]
+blocks:
+  - name: vllm_awq
+    engines: [vllm-qwen3-8b-awq, vllm-qwen3-8b-awq-cc8]
+    arms: [baseline]
+  - name: llama_hybrid
+    engines: [llama-iq4xs-hybrid, llama-iq4xs-parallel2, llama-iq4xs-parallel4]
+    arms: [baseline, gateway]
+  - name: grpo_group4
+    engines: [llama-iq4xs-parallel4]
+    arms: [baseline, gateway]
+    group_size: 4
+notes: |
+  Decision frontier: Verified Passes/Hour vs P95 latency as cc grows.
+  Straggler gantt: G=4 group with loop breaker off vs on (gateway arm toggles loop_breaker).
+  vLLM arm requires WSL2/Docker GPU passthrough; never resident together with llama-server.

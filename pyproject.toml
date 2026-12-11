@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agenticgate-moe"
+version = "0.1.0"
+description = "Local production agentic gateway, deterministic multi-turn trap eval harness & hybrid MoE vs. dense vLLM concurrency benchmark on 16GB consumer hardware (with Langfuse & Prometheus observability)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "AgenticGate-MoE" }]
+keywords = ["llm", "moe", "agent", "gateway", "evaluation", "grpo", "observability", "llama.cpp", "vllm"]
+classifiers = [
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Operating System :: Microsoft :: Windows",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "httpx>=0.27",
+  "pydantic>=2.7",
+  "pyyaml>=6.0",
+  "jsonschema>=4.22",
+  "prometheus-client>=0.20",
+  "zstandard>=0.22",
+  "rich>=13.7",
+  "psutil>=5.9",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[project.scripts]
+agx = "eval_harness.cli:main"
+agx-gateway = "gateway.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["common", "gateway", "eval_harness", "host_exporter"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+exclude = [".venv", "results", "tasks/**/fixtures", "deploy/grafana"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501", "B008"]

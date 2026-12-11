@@ -1,0 +1,35 @@
+id: CR-007
+suite: code_repair
+title: "Fix unanchored phone validation regex"
+difficulty: easy
+tags:
+  - "regex"
+  - "anchoring"
+  - "validation"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package validators accepts phone numbers with leading or trailing garbage because the pattern is searched anywhere in the value. Fix validators/ids.py so is_phone() only accepts a value that is exactly three digits, a dash, and four digits.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-007
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-007.py
+anti_gold: anti_gold/CR-007.py
+expected_failure_modes:
+  - "searches for the pattern instead of matching the full value"
+  - "anchors only the start of the string"
+notes: |
+  The anti-gold switches to match(), which still accepts trailing text.

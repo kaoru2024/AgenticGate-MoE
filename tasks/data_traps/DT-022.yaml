@@ -1,0 +1,39 @@
+id: DT-022
+suite: data_trap
+title: "Largest-remainder discount allocation for one invoice"
+difficulty: hard
+tags:
+  - "allocation"
+  - "rounding"
+  - "largest-remainder"
+  - "billing"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Billing needs the line-level discount allocation for invoice INV-0147 from invoice_lines.csv and invoice_discounts.csv.
+
+  Allocate the invoice's discount_cents across its lines in proportion to line_amount_cents. Work in whole cents: every line receives the floor of its exact proportional share, then the remaining cents (the difference between the discount and the sum of floors) are assigned one cent at a time to the lines with the largest fractional remainders, breaking ties by the smallest line_no. The allocations must sum exactly to the invoice discount. Values in answer.json are USD amounts (cents / 100).
+
+  Write answer.json with exactly these keys:
+    {"allocated_total_usd": <float>, "allocations": [{"line_no": <int>, "amount_usd": <float>}, ...] in ascending line_no order}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 9
+time_budget_s: 900
+fixture: fixtures/DT-022
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-022.py
+anti_gold: anti_gold/DT-022.py
+expected_failure_modes:
+  - "rounds each proportional share independently, so the allocations do not sum to the discount"
+  - "allocates the full discount to the largest line"
+  - "ignores the fractional remainder tie-break rules"
+notes: |
+  Target invoice has four lines (1000/2000/3000/4000 cents) and a 101-cent discount: naive half-up rounding loses one cent.

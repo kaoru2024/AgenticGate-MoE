@@ -1,0 +1,35 @@
+id: CR-022
+suite: code_repair
+title: "Fix word counting that drops first occurrences"
+difficulty: easy
+tags:
+  - "dictionary"
+  - "defaults"
+  - "counting"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package wordlib loses the first occurrence of every word and rankes the top word alphabetically. Fix wordlib/count.py so count_words() counts every token and top_word() returns the most frequent word.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-022
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-022.py
+anti_gold: anti_gold/CR-022.py
+expected_failure_modes:
+  - "keeps the try/except KeyError and drops new keys"
+  - "ranks by alphabetical order instead of frequency"
+notes: |
+  The anti-gold fixes only the counter.

@@ -1,0 +1,30 @@
+name: agenticgate-langfuse-demo
+services:
+  langfuse-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: langfuse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: langfuse
+    ports:
+      - "5433:5432"
+  langfuse:
+    image: langfuse/langfuse:2
+    depends_on:
+      - langfuse-db
+    environment:
+      DATABASE_URL: postgresql://langfuse:${POSTGRES_PASSWORD:-change-me}@langfuse-db:5432/langfuse
+      NEXTAUTH_SECRET: agx-demo-secret
+      SALT: agx-demo-salt
+      NEXTAUTH_URL: http://127.0.0.1:3031
+      TELEMETRY_ENABLED: "false"
+      LANGFUSE_INIT_ORG_ID: agx
+      LANGFUSE_INIT_ORG_NAME: AgenticGate
+      LANGFUSE_INIT_PROJECT_ID: agx-moe
+      LANGFUSE_INIT_PROJECT_NAME: AgenticGate-MoE
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
+      LANGFUSE_INIT_USER_EMAIL: admin@agx.local
+      LANGFUSE_INIT_USER_PASSWORD: agx-demo-pass
+    ports:
+      - "3031:3000"

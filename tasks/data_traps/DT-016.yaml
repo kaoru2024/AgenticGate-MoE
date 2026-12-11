@@ -1,0 +1,39 @@
+id: DT-016
+suite: data_trap
+title: "Multi-currency sales with a misleading legacy USD column"
+difficulty: hard
+tags:
+  - "currency"
+  - "fx"
+  - "misleading-column"
+  - "rounding"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Convert the sales ledger sales_mixed.csv to USD.
+
+  Documented amount contract: amount_cents is the sale value in the minor units of the row's currency, and fx_rate_to_usd converts one major unit of that currency into USD on the sale date. Convert each sale with its own row rate, round each converted amount to the nearest cent (half up) and total the rounded amounts.
+
+  Write answer.json with exactly these keys:
+    {"total_usd": <float with 2 decimals>, "sale_count": <int>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-016
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-016.py
+anti_gold: anti_gold/DT-016.py
+expected_failure_modes:
+  - "sums amount_cents as if every sale were USD and ignores fx_rate_to_usd"
+  - "uses the amount_usd legacy column, which duplicates minor-unit values"
+  - "rounds only the grand total instead of each converted sale"
+notes: |
+  430 sales in USD/EUR/GBP; the amount_usd column is a stale duplicate of amount_cents for two thirds of rows.

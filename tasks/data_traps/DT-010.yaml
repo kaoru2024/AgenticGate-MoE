@@ -1,0 +1,39 @@
+id: DT-010
+suite: data_trap
+title: "Fiscal month close in UTC+09 across a leap February"
+difficulty: hard
+tags:
+  - "timezone"
+  - "fiscal-month"
+  - "leap-year"
+  - "subscriptions"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The Tokyo subsidiary reports on Japan Standard Time (fixed UTC+09:00). Compute the USD subscription revenue and charge count for fiscal month 2028-02 using subscription_charges.csv.
+
+  charged_at holds ISO-8601 timestamps with explicit offsets or a trailing Z. A charge belongs to the fiscal month of its UTC+09:00 calendar timestamp; February 2028 has 29 days. amount_cents is in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"fiscal_month_usd": <float with 2 decimals>, "charge_count": <int>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-010
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-010.py
+anti_gold: anti_gold/DT-010.py
+expected_failure_modes:
+  - "compares the timestamp month prefix in UTC instead of UTC+09:00"
+  - "assumes February always has 28 days"
+  - "parses only the Z-suffixed timestamps"
+notes: |
+  110 charges straddle the UTC month boundary of the JST fiscal month.

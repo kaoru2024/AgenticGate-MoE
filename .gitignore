@@ -1,0 +1,35 @@
+# python
+__pycache__/
+*.py[cod]
+.venv/
+.venv*/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# local state
+.env
+.env.local
+results/
+logs/
+*.log
+*.pid
+.models-stamp
+tmp/
+scratch/
+
+# os
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# models are NEVER committed (they live on D:)
+models/
+*.gguf
+*.safetensors
+*.bin.index.json
+
+# generated
+deploy/compose/.env
+charts/*.tgz

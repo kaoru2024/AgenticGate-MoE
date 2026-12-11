@@ -1,0 +1,28 @@
+# Track B dense control. vLLM runs inside WSL2/Docker with GPU passthrough; the Windows harness
+# only talks to its OpenAI endpoint, so this config is health-checked, never spawned from Windows.
+id: vllm-qwen3-8b-awq
+backend: vllm
+external: true
+host: 127.0.0.1
+port: 8000
+model:
+  path: ${AGX_MODEL_ROOT:-../models}/qwen3-8b-awq
+  alias: qwen3-8b-awq
+  quant: AWQ-INT4
+args: []
+metrics:
+  enabled: true
+  path: /metrics
+launch: |
+  # Inside WSL2 Ubuntu (Docker Desktop with GPU support), never at the same time as llama-server:
+  docker run --rm --gpus all -p 8000:8000 -v /path/to/models/qwen3-8b-awq:/models/qwen3-8b-awq \
+    vllm/vllm-openai:v0.11.0 \
+    --model /models/qwen3-8b-awq --served-model-name qwen3-8b-awq --quantization awq \
+    --enable-prefix-caching --max-model-len 16384 --gpu-memory-utilization 0.85 --max-num-seqs 8
+health:
+  path: /v1/models
+  timeout_s: 300
+tags:
+  track: B
+  concurrency: "1..8"
+notes: 16 GB rule - stop llama-server before starting this container.

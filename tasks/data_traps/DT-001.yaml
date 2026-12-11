@@ -1,0 +1,43 @@
+id: DT-001
+suite: data_trap
+title: "Ledger net revenue with unsigned reversal entries"
+difficulty: hard
+tags:
+  - "accounting"
+  - "reversals"
+  - "ledger"
+  - "signed-amounts"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  The audit team needs the net USD value of posted ledger activity in journal_entries.csv for the audit extract.
+
+  Business rules:
+  - amount_cents is always an unsigned magnitude in minor units (cents).
+  - A SALE books positive revenue; REFUND and CHARGEBACK rows book negative revenue.
+  - A REVERSAL row cancels the entry named in reverses_entry_id: its own magnitude takes the opposite sign of that entry's posted effect. A reversal may point at a REFUND or CHARGEBACK, in which case it restores value. Reversals in this extract never chain.
+  - Rows with status VOIDED have no effect; a REVERSAL whose target is VOIDED has no effect either.
+
+  Write answer.json with exactly these keys:
+    {"net_booked_usd": <float with 2 decimals>, "booked_lines": <int, ledger lines whose effective amount is non-zero>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-001
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-001.py
+anti_gold: anti_gold/DT-001.py
+expected_failure_modes:
+  - "treats every REVERSAL amount as negative instead of flipping the referenced entry's sign"
+  - "ignores the target column and double counts restorations"
+  - "includes VOIDED rows or reversals that target VOIDED rows"
+notes: |
+  Approximately 450 journal lines; ~25% of reversals restore a refund or chargeback, which a naive sign rule gets wrong.

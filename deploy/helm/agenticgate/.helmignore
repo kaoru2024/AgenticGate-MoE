@@ -1,0 +1,10 @@
+# patterns intentionally kept out of the packaged chart (*.tgz is git-ignored)
+.DS_Store
+.git/
+.gitignore
+*.tgz
+*.swp
+*.bak
+*.orig
+.idea/
+.vscode/

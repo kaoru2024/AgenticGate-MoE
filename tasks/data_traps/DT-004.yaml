@@ -1,0 +1,44 @@
+id: DT-004
+suite: data_trap
+title: "Adjustment ledger with chained reversals and pending targets"
+difficulty: hard
+tags:
+  - "accounting"
+  - "reversals"
+  - "voided-rows"
+  - "sign-propagation"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Close the adjustment account for the period using adjustments.csv.
+
+  Line semantics:
+  - amount_minor is an unsigned magnitude in minor units (cents).
+  - BOOK lines add value; REFUND and CHARGEBACK lines subtract value.
+  - A REVERSAL line cancels the line named in reversed_line_id: its own magnitude takes the opposite sign of the referenced line's effective amount. Reversals may reference other reversals, in which case the sign flips again.
+  - Only lines whose state is FINAL affect the balance. A REVERSAL whose referenced line is not FINAL (VOID or PENDING) has no effect at all.
+
+  Write answer.json with exactly these keys:
+    {"net_usd": <float with 2 decimals>, "applied_lines": <int, FINAL lines with a non-zero effective amount>}
+  Round the final USD value to the nearest cent (half up).
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-004
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-004.py
+anti_gold: anti_gold/DT-004.py
+expected_failure_modes:
+  - "forces every reversal negative instead of flipping the referenced effective sign"
+  - "applies reversals whose target is VOID or PENDING"
+  - "ignores reversal-of-reversal chains"
+notes: |
+  450 adjustment lines with FINAL/VOID/PENDING states and two-level reversal chains.

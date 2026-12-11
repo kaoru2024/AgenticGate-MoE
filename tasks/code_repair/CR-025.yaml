@@ -1,0 +1,35 @@
+id: CR-025
+suite: code_repair
+title: "Fix timezone offset sign and minute parsing"
+difficulty: medium
+tags:
+  - "timezone"
+  - "offset"
+  - "sign-error"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package tzlib applies local offsets with the wrong sign and drops the sign of the minutes component when parsing negative offsets. Fix tzlib/convert.py so to_utc() subtracts the local offset and parse_offset() returns the signed total minutes for both positive and negative offsets.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-025
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-025.py
+anti_gold: anti_gold/CR-025.py
+expected_failure_modes:
+  - "adds the offset instead of subtracting it"
+  - "applies the sign only to the hours component"
+notes: |
+  Two functions; the anti-gold fixes only to_utc().

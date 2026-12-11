@@ -1,0 +1,39 @@
+id: DT-007
+suite: data_trap
+title: "Approved refund exposure with pending and voided requests"
+difficulty: medium
+tags:
+  - "refunds"
+  - "approvals"
+  - "status-filtering"
+  - "partial-values"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Support operations needs the approved refund exposure from refund_requests.csv.
+
+  Only requests whose status is APPROVED are approved refunds. PENDING_REVIEW requests have not been decided, VOIDED requests were withdrawn (some after a provisional approval), and REJECTED requests were denied. Use the approved_cents column for approved requests when it carries a value; partial approvals are recorded there and may be lower than the requested amount. amounts are in minor units (cents).
+
+  Write answer.json with exactly these keys:
+    {"approved_refunds_usd": <float with 2 decimals>, "approved_count": <int, approved request rows>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 7
+time_budget_s: 900
+fixture: fixtures/DT-007
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-007.py
+anti_gold: anti_gold/DT-007.py
+expected_failure_modes:
+  - "treats every non-rejected request as approved"
+  - "sums requested_cents instead of approved_cents for partial approvals"
+  - "includes VOIDED requests that carry a stale approved amount"
+notes: |
+  260 approved requests, 65 of them partial; 80 pending and 60 voided rows carry misleading amounts.

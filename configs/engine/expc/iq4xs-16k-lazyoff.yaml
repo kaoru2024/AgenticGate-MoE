@@ -1,0 +1,51 @@
+args:
+- --ctx-size
+- '16384'
+- --n-gpu-layers
+- '99'
+- --override-tensor
+- \.ffn_(up|down|gate)_exps\.=CPU,per_layer_token_embd=CPU
+- --flash-attn
+- 'on'
+- --cache-type-k
+- q8_0
+- --cache-type-v
+- q8_0
+- --threads
+- '8'
+- --batch-size
+- '2048'
+- --ubatch-size
+- '512'
+- --parallel
+- '1'
+- --slot-prompt-similarity
+- '0.5'
+- --jinja
+- --reasoning-format
+- deepseek
+- --cont-batching
+- --lazy-mode
+- 'off'
+backend: llama_server
+binary: ${AGX_LLAMA_BIN:-llama-server}
+env:
+  LLAMA_LOG_LEVEL: INFO
+guard:
+  min_free_vram_mib: 5120
+host: 127.0.0.1
+id: expc-iq4xs-16k-lazyoff
+metrics:
+  enabled: true
+  path: /metrics
+model:
+  alias: qwen4-35b-a3b-iq4xs
+  path: ${AGX_MODEL_ROOT:-../models}/qwen4-35b-a3b/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf
+  quant: UD-IQ4_XS
+port: 18555
+startup_timeout_s: 900
+tags:
+  effort: auto
+  offload: experts+cpu-engram
+  quant: UD-IQ4_XS
+  track: A

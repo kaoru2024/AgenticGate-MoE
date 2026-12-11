@@ -1,0 +1,35 @@
+id: CR-019
+suite: code_repair
+title: "Fix retry delay budget enforcement"
+difficulty: hard
+tags:
+  - "retry"
+  - "budget"
+  - "backoff"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package budgetlib must stop retrying before the planned sleep delays exceed the caller's max_total budget; currently it sleeps past the budget and only then gives up. Fix budgetlib/retry.py so the total planned delay never exceeds max_total and the last exception is re-raised.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 9
+time_budget_s: 1200
+fixture: fixtures/CR-019
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-019.py
+anti_gold: anti_gold/CR-019.py
+expected_failure_modes:
+  - "never compares the accumulated delay with max_total"
+  - "sleeps a clamped delay instead of raising when the next delay would exceed the budget"
+notes: |
+  The anti-gold clamps the delay with min() instead of raising, so the call pattern is wrong.

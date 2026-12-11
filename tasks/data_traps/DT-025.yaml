@@ -1,0 +1,39 @@
+id: DT-025
+suite: data_trap
+title: "Zero-decimal JPY in the EUR consolidation"
+difficulty: hard
+tags:
+  - "currency"
+  - "zero-decimal"
+  - "jpy"
+  - "rounding"
+system_prompt: |
+  You are a meticulous financial data analyst working inside a sandboxed workspace. The workspace is your current directory. Use the provided tools to inspect every file before computing: exec_python (pandas is available), read_file, list_files and write_file. The input files are read-only; never edit them. Derive every number from the actual files; do not guess or copy values from the prompt. When you are done, write the final answer as a single JSON object to answer.json in the workspace root, using exactly the keys documented in the task.
+user_prompt: |
+  Consolidate Q1 2026 sales into EUR using multi_currency_sales.csv and fx_monthly.csv.
+
+  amount_minor is expressed in the minor unit of the row currency. USD, EUR and GBP use two decimals, while JPY uses zero decimals (the stored number is whole yen). fx_monthly.csv carries the rate to EUR for the sale's month and currency. Convert each sale to EUR, round each converted amount to the nearest cent (half up), and total the rounded amounts.
+
+  Write answer.json with exactly these keys:
+    {"total_eur": <float with 2 decimals>, "sale_count": <int>}
+tools:
+  - exec_python
+  - read_file
+  - list_files
+  - write_file
+max_turns: 8
+time_budget_s: 900
+fixture: fixtures/DT-025
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/DT-025.py
+anti_gold: anti_gold/DT-025.py
+expected_failure_modes:
+  - "divides every amount_minor by 100, shrinking JPY sales by a factor of 100"
+  - "uses one annual rate instead of the monthly rate"
+  - "rounds JPY to two decimals before converting"
+notes: |
+  450 sales in four currencies; 90 JPY rows expose the zero-decimal assumption.

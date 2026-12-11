@@ -1,0 +1,35 @@
+id: CR-015
+suite: code_repair
+title: "Fix infinite recursion on cyclic graphs"
+difficulty: hard
+tags:
+  - "recursion"
+  - "cycles"
+  - "graph-reachability"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The package pathfind walks a directed graph recursively and never remembers visited nodes, so a cycle raises RecursionError instead of answering the query. Fix pathfind/reach.py so has_path() terminates on cyclic graphs and still answers correctly.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 9
+time_budget_s: 1200
+fixture: fixtures/CR-015
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-015.py
+anti_gold: anti_gold/CR-015.py
+expected_failure_modes:
+  - "recurses forever around a cycle"
+  - "raises the recursion limit instead of tracking visited nodes"
+notes: |
+  The anti-gold raises the recursion limit, which only delays the RecursionError.

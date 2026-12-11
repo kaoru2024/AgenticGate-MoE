@@ -1,0 +1,62 @@
+# Local model registry. Weights live on the D: drive, never in the repository.
+schema: agx-models/1
+root: ${AGX_MODEL_ROOT:-../models}
+
+models:
+  qwen4-35b-a3b-iq4xs:
+    family: qwen4-moe
+    role: hybrid-offload primary (Track A main arm)
+    repo: unsloth/Qwen4-35B-A3B-GGUF
+    include: UD-IQ4_XS/*
+    dir: ${AGX_MODEL_ROOT:-../models}/qwen4-35b-a3b
+    shards:
+      - UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf   # 20,516,282,464 bytes - MoE trunk
+      - UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf   # 11,520,258,240 bytes - Engram/PLE table
+    expected_bytes: 32036540672
+    quant: UD-IQ4_XS
+    vram_floor_gib: 15.0
+    note: trunk slightly exceeds 16 GB; experts and/or the Engram table must be offloaded (see configs/engine).
+
+  qwen4-35b-a3b-iq2xxs:
+    family: qwen4-moe
+    role: full-VRAM low-bit comparison (fragility arm)
+    repo: unsloth/Qwen4-35B-A3B-GGUF
+    include: UD-IQ2_XXS/*
+    dir: ${AGX_MODEL_ROOT:-../models}/qwen4-35b-a3b
+    shards:
+      - UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00001-of-00002.gguf   # 11,876,524,128 bytes - MoE trunk (fits 16 GB)
+      - UD-IQ2_XXS/Qwen4-35B-A3B-UD-IQ2_XXS-00002-of-00002.gguf   # 11,520,258,240 bytes - Engram/PLE table (shared with IQ4_XS)
+    expected_bytes: 23396782368
+    quant: UD-IQ2_XXS
+    vram_floor_gib: 12.5
+    note: trunk fits VRAM; Engram table stays in RAM via -ot per_layer_token_embd=CPU.
+
+  qwen3-8b-awq:
+    family: qwen3-dense
+    role: dense high-concurrency control (vLLM, Track B)
+    repo: Qwen/Qwen3-8B-AWQ
+    include: "*"
+    dir: ${AGX_MODEL_ROOT:-../models}/qwen3-8b-awq
+    files:
+      - model-00001-of-00002.safetensors
+      - model-00002-of-00002.safetensors
+      - config.json
+      - tokenizer.json
+      - tokenizer_config.json
+      - generation_config.json
+      - model.safetensors.index.json
+    expected_bytes: 6118710000   # approx: 4,853,922,024 + 1,244,659,840 + tokenizers
+    quant: AWQ-INT4
+    vram_floor_gib: 6.0
+    note: ~6.1 GB weights leaves ~9 GB for KV cache and prefix caching at cc=1..8.
+
+  qwen3-1.7b-q4km:
+    family: qwen3-dense
+    role: smoke/CI only (never used for reported numbers)
+    repo: Qwen/Qwen3-0.6B-GGUF
+    include: Qwen3-0.6B-Q8_0.gguf
+    dir: ${AGX_MODEL_ROOT:-../models}/smoke
+    shards:
+      - Qwen3-0.6B-Q8_0.gguf
+    quant: Q8_0
+

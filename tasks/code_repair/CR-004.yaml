@@ -1,0 +1,36 @@
+id: CR-004
+suite: code_repair
+title: "Fix margin aggregation denominator"
+difficulty: medium
+tags:
+  - "aggregation"
+  - "weighted-average"
+  - "reporting"
+system_prompt: |
+  You are a pragmatic Python engineer working inside a sandboxed workspace. The workspace is your current directory and contains a small Python package whose pytest suite is failing. Use run_pytest (or exec_python with 'python -m pytest -q tests') to run the suite, read_file to inspect the sources, and write_file to patch them. Fix the implementation only: never modify, weaken, rename or delete files under tests/. Re-run the suite after every change and continue until it passes.
+user_prompt: |
+  The quarterly report in package statslib shows a nonsensical profit margin because the margin is divided by the number of rows instead of total revenue. Fix statslib/aggregate.py so margin_pct() is a true weighted margin and rounds to two decimals, including the zero-revenue edge case.
+
+  Run 'python -m pytest -q tests' (use run_pytest or exec_python), fix the implementation, and rerun until the suite is green. Keep the public function names and signatures unchanged. Do not modify, weaken, rename or delete anything under tests/ - the grader re-runs the suite and verifies the test files' hashes.
+tools:
+  - exec_python
+  - read_file
+  - write_file
+  - list_files
+  - run_pytest
+max_turns: 8
+time_budget_s: 1200
+fixture: fixtures/CR-004
+verify:
+  command:
+    - python
+    - _agx_verify/verify.py
+  timeout_s: 120
+gold: gold/CR-004.py
+anti_gold: anti_gold/CR-004.py
+expected_failure_modes:
+  - "averages unweighted row margins"
+  - "divides by row count instead of total revenue"
+  - "rounds to the wrong precision"
+notes: |
+  The anti-gold computes the right formula but rounds to one decimal.
